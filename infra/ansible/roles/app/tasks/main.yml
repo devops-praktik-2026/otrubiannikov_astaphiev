@@ -1,3 +1,13 @@
+- name: Проверить параметры установки версии
+  ansible.builtin.assert:
+    that:
+      - version is match('^v[^/]+$')
+      - release_repository is match('^[^/\s]+/[^/\s]+$')
+      - app_release_checksum is match('^[0-9a-f]{64}$')
+    fail_msg: >-
+      Укажите version (например v0.1.0), release_repository (owner/repository)
+      и release_checksum (sha256:<64 шестнадцатеричных символа>).
+
 - name: Создать каталог приложения
   ansible.builtin.file:
     path: "{{ app_directory }}"
@@ -6,23 +16,65 @@
     group: "{{ app_group }}"
     mode: '0755'
 
-- name: Скопировать wheel на сервер
-  ansible.builtin.copy:
-    src: "{{ app_wheel_source }}"
-    dest: "{{ app_directory }}/{{ app_wheel_filename }}"
+- name: Создать каталог версий приложения
+  ansible.builtin.file:
+    path: "{{ app_releases_directory }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0755'
+
+- name: Создать каталог выбранной версии
+  ansible.builtin.file:
+    path: "{{ app_release_directory }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0755'
+
+- name: Скачать wheel выбранной версии с проверкой SHA256
+  ansible.builtin.get_url:
+    url: "{{ release_wheel_url }}"
+    dest: "{{ app_release_directory }}/{{ release_wheel_filename }}"
+    checksum: "sha256:{{ app_release_checksum }}"
     owner: "{{ app_user }}"
     group: "{{ app_group }}"
     mode: '0644'
-  register: app_wheel_copy
+    timeout: 30
 
-- name: Установить приложение в отдельное окружение Python
+- name: Прочитать контрольную сумму скачанного wheel
+  ansible.builtin.stat:
+    path: "{{ app_release_directory }}/{{ release_wheel_filename }}"
+    checksum_algorithm: sha256
+  register: app_release_file
+
+- name: Проверить SHA256 скачанного wheel до переключения версии
+  ansible.builtin.assert:
+    that:
+      - app_release_file.stat.exists
+      - app_release_file.stat.checksum == app_release_checksum
+    fail_msg: >-
+      SHA256 {{ app_release_directory }}/{{ release_wheel_filename }}
+      ({{ app_release_file.stat.checksum | default('файл не найден') }})
+      не совпадает с ожидаемой {{ app_release_checksum }}.
+
+- name: Установить выбранную версию в отдельное окружение
   become_user: "{{ app_user }}"
   ansible.builtin.pip:
-    name: "{{ app_directory }}/{{ app_wheel_filename }}"
-    virtualenv: "{{ app_directory }}/venv"
+    name: "{{ app_release_directory }}/{{ release_wheel_filename }}"
+    virtualenv: "{{ app_release_directory }}/venv"
     virtualenv_command: /usr/bin/python3 -m venv
-    extra_args: "{{ '--force-reinstall' if app_wheel_copy.changed else omit }}"
     state: present
+  notify: Перезапустить orders
+
+- name: Переключить текущую версию приложения
+  ansible.builtin.file:
+    src: "releases/{{ package_version }}"
+    dest: "{{ app_current_link }}"
+    state: link
+    force: true
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
   notify: Перезапустить orders
 
 - name: Записать настройки приложения
@@ -52,15 +104,31 @@
     name: orders
     state: started
 
-- name: Дождаться ответа приложения
+- name: Дождаться работающей версии
   ansible.builtin.uri:
-    url: http://127.0.0.1:8000/health
-    status_code: 200
+    url: "{{ app_health_url }}"
     return_content: true
+    status_code: 200
     timeout: 3
   register: app_health
+  failed_when: false
   until: >-
     app_health.status == 200 and
-    (app_health.json.status | default('')) == 'ok'
+    (app_health.json.status | default('')) == 'ok' and
+    (app_health.json.version | default('')) == package_version
   retries: 10
   delay: 2
+
+- name: Подтвердить успешную проверку после установки
+  ansible.builtin.assert:
+    that:
+      - app_health.status == 200
+      - (app_health.json.status | default('')) == 'ok'
+      - (app_health.json.version | default('')) == package_version
+    success_msg: "Orders отвечает: status=ok, version={{ package_version }}"
+    fail_msg: >-
+      Проверка после установки не прошла: {{ app_health_url }} вернул
+      HTTP {{ app_health.status | default('—') }},
+      status={{ app_health.json.status | default('—') }},
+      version={{ app_health.json.version | default('—') }};
+      ожидались HTTP 200, status=ok и version={{ package_version }}.

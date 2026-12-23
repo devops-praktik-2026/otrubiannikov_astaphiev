@@ -1,9 +1,22 @@
 app_directory: /opt/orders
 app_user: deploy
 app_group: deploy
-app_version: "0.1.0"
-app_wheel_filename: "orders-{{ app_version }}-py3-none-any.whl"
-app_wheel_source: "{{ playbook_dir }}/../../dist/{{ app_wheel_filename }}"
+
+# Выбранная версия и файлы релиза GitHub.
+version: "v0.1.0"
+release_repository: "devops-praktik-2026/otrubiannikov_astaphiev"
+package_version: "{{ version | regex_replace('^v', '') }}"
+app_release_checksum: >-
+  {{ (release_checksum | default('')) | regex_replace('(?i)^sha256:', '') | lower }}
+release_wheel_filename: "orders-{{ package_version }}-py3-none-any.whl"
+release_wheel_url: >-
+  https://github.com/{{ release_repository }}/releases/download/{{ version }}/{{ release_wheel_filename }}
+
+app_releases_directory: "{{ app_directory }}/releases"
+app_release_directory: "{{ app_releases_directory }}/{{ package_version }}"
+app_current_link: "{{ app_directory }}/current"
+
 app_database_url: "sqlite:///{{ app_directory }}/orders.db"
 app_accounts_url: "http://host.docker.internal:8001"
 app_accounts_timeout_seconds: 2.0
+app_health_url: "http://127.0.0.1:8000/health"
