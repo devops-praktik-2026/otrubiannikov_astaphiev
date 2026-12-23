@@ -1,0 +1,38 @@
+infra/ansible/inventory.example.ini
+  s_ae59abcbaf9277::t_eb41b98657dd98 1-3
+infra/terraform/variables.tf
+  s_ae59abcbaf9277::t_55dca382c2a234 28-33
+README.md
+  s_ae59abcbaf9277::t_eb41b98657dd98 441-500
+scripts/write_inventory.py
+  s_ae59abcbaf9277::t_55dca382c2a234 1-41
+Makefile
+  s_ae59abcbaf9277::t_55dca382c2a234 32,48,55,63-64
+  s_ae59abcbaf9277::t_8be713b525bf05 65
+scripts/commands.py
+  s_ae59abcbaf9277::t_55dca382c2a234 17
+infra/terraform/outputs.tf
+  s_ae59abcbaf9277::t_55dca382c2a234 25-41
+pytest.ini
+  s_ae59abcbaf9277::t_55dca382c2a234 2
+.gitignore
+  s_ae59abcbaf9277::t_55dca382c2a234 27
+scripts/tests/test_write_inventory.py
+  s_ae59abcbaf9277::t_55dca382c2a234 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f397daa7c89ff5a165631d3741b19e14b36e628",
+  "prompts": {},
+  "sessions": {
+    "s_ae59abcbaf9277": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d5b368712ffefAAPtNG5HIyAlb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Артём Отрубянников <artemotr@mts.ru>"
+    }
+  }
+}
