@@ -33,6 +33,7 @@ ifeq ($(OS),Windows_NT)
 
     # Те же программы, но вызванные из подпапки сервиса
     ALEMBIC_UP := ..\..\.venv\Scripts\alembic.exe
+    ORDERS_MIGRATE := ..\..\.venv\Scripts\python.exe -m orders.migrate
     UVICORN_UP := ..\..\.venv\Scripts\uvicorn.exe
 else
     # ---------- Linux и macOS ----------
@@ -48,6 +49,7 @@ else
     INVENTORY  := scripts/write_inventory.py
 
     ALEMBIC_UP := ../../.venv/bin/alembic
+    ORDERS_MIGRATE := ../../.venv/bin/python -m orders.migrate
     UVICORN_UP := ../../.venv/bin/uvicorn
 endif
 
@@ -83,13 +85,14 @@ fmt: ## Привести код к единому виду
 	$(RUFF) format .
 	$(RUFF) check --fix .
 
-migrate: ## Применить миграции базы данных к сервису клиентов
+migrate: ## Применить миграции баз данных обоих сервисов
 	cd $(ACCOUNTS) && $(ALEMBIC_UP) upgrade head
+	cd $(ORDERS) && $(ORDERS_MIGRATE) upgrade
 
 run: migrate ## Запустить сервис клиентов: http://localhost:8001/docs
 	cd $(ACCOUNTS) && $(UVICORN_UP) accounts.main:app --reload --port 8001
 
-run-orders: ## Запустить сервис заказов: http://localhost:8002/docs
+run-orders: migrate ## Запустить сервис заказов: http://localhost:8002/docs
 	cd $(ORDERS) && $(UVICORN_UP) orders.main:app --reload --port 8002
 
 up: ## Поднять всю систему в контейнерах

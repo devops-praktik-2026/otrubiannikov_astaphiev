@@ -23,7 +23,7 @@ def task_index(tasks: list[dict], module: str) -> int:
 
 def test_release_parameters_build_wheel_url_and_checksum():
     defaults = load_yaml("defaults/main.yml")
-    assert defaults["version"] == "v0.2.0"
+    assert defaults["version"] == "v0.3.0"
     assert defaults["package_version"] == "{{ version | regex_replace('^v', '') }}"
     assert defaults["release_wheel_filename"] == ("orders-{{ package_version }}-py3-none-any.whl")
     assert (
@@ -123,3 +123,58 @@ def test_post_install_check_waits_for_version_and_fails_clearly():
     assert "app_health.json.version" in conditions
     assert "package_version" in conditions
     assert "Проверка после установки не прошла" in confirmation["fail_msg"]
+
+
+def test_database_migrations_run_after_install_and_before_current_switch():
+    tasks = load_yaml("tasks/main.yml")
+
+    support_task = next(
+        task
+        for task in tasks
+        if "ansible.builtin.command" in task and "поддержку миграций" in task["name"]
+    )
+    support_command = support_task["ansible.builtin.command"]
+    assert support_command["argv"][0] == "{{ app_release_directory }}/venv/bin/python"
+    assert "find_spec('orders.migrate')" in support_command["argv"][-1]
+    assert support_task["register"] == "app_migration_support"
+    assert support_task["changed_when"] is False
+    assert support_task["failed_when"] is False
+
+    migration_task = next(
+        task
+        for task in tasks
+        if "ansible.builtin.command" in task and "Применить миграции" in task["name"]
+    )
+    migration_command = migration_task["ansible.builtin.command"]
+    assert migration_command["argv"] == [
+        "{{ app_release_directory }}/venv/bin/python",
+        "-m",
+        "orders.migrate",
+        "upgrade",
+    ]
+    assert migration_command["chdir"] == "{{ app_directory }}"
+    assert migration_task["environment"] == {"DATABASE_URL": "{{ app_database_url }}"}
+    assert migration_task["when"] == "app_migration_support.rc == 0"
+    assert "migrated" in migration_task["changed_when"]
+    assert "unchanged" not in migration_task["changed_when"]
+
+    pip_index = task_index(tasks, "ansible.builtin.pip")
+    migration_index = tasks.index(migration_task)
+    link_index = next(
+        index
+        for index, task in enumerate(tasks)
+        if "ansible.builtin.file" in task and task["ansible.builtin.file"].get("state") == "link"
+    )
+    assert pip_index < migration_index < link_index
+
+
+def test_previous_release_without_migrations_still_deploys():
+    tasks = load_yaml("tasks/main.yml")
+
+    migration_task = next(
+        task
+        for task in tasks
+        if "ansible.builtin.command" in task and "Применить миграции" in task["name"]
+    )
+
+    assert migration_task["when"] == "app_migration_support.rc == 0"

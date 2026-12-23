@@ -123,3 +123,15 @@ def test_create_order_for_nonexistent_account_returns_404(
 
     assert response.status_code == 404
     assert response.json()["detail"] == "account 1 not found"
+
+
+def test_created_order_gets_server_timestamp(client: TestClient, order_payload: dict):
+    response = client.post(
+        "/orders",
+        json={**order_payload, "created_at": "2000-01-01T00:00:00Z"},
+    )
+
+    assert response.status_code == 201
+    created_at = response.json()["created_at"]
+    assert created_at is not None
+    assert not created_at.startswith("2000-01-01")
