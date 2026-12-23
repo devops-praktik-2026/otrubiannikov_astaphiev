@@ -67,6 +67,32 @@
     state: present
   notify: Перезапустить orders
 
+- name: Проверить поддержку миграций выбранной версией
+  become_user: "{{ app_user }}"
+  ansible.builtin.command:
+    argv:
+      - "{{ app_release_directory }}/venv/bin/python"
+      - "-c"
+      - "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('orders.migrate') else 1)"
+  register: app_migration_support
+  changed_when: false
+  failed_when: false
+
+- name: Применить миграции базы данных до переключения версии
+  become_user: "{{ app_user }}"
+  ansible.builtin.command:
+    argv:
+      - "{{ app_release_directory }}/venv/bin/python"
+      - "-m"
+      - "orders.migrate"
+      - "upgrade"
+    chdir: "{{ app_directory }}"
+  environment:
+    DATABASE_URL: "{{ app_database_url }}"
+  register: app_migration
+  changed_when: "app_migration.stdout is match('^orders database (migrated|downgraded):')"
+  when: app_migration_support.rc == 0
+
 - name: Переключить текущую версию приложения
   ansible.builtin.file:
     src: "releases/{{ package_version }}"

@@ -211,8 +211,9 @@ sudo usermod -aG docker $USER
 | `make cov` | `.venv/bin/pytest --cov-report=term-missing` |
 | `make lint` | `.venv/bin/ruff check .` и `.venv/bin/ruff format --check .` |
 | `make fmt` | `.venv/bin/ruff format .` и `.venv/bin/ruff check --fix .` |
-| `make migrate` | `cd services/accounts`, затем `../../.venv/bin/alembic upgrade head` |
+| `make migrate` | миграции `accounts` через Alembic и `orders` через `python -m orders.migrate upgrade` |
 | `make run` | миграции, затем `uvicorn accounts.main:app --reload --port 8001` |
+| `make run-orders` | миграции, затем `uvicorn orders.main:app --reload --port 8002` |
 | `make up` | `docker compose up --build -d` |
 | `make down` | `docker compose down -v` |
 
@@ -370,9 +371,9 @@ ansible-playbook -i inventory.example.ini site.yml --tags base -e '@/путь/к
 
 Версия приложения ставится из опубликованного GitHub Release одной командой.
 Репозиторий релиза и контрольная сумма wheel передаются параметрами, а `version`
-задаёт тег релиза. Для текущей версии возьмите сумму строки
-`orders-0.1.0-py3-none-any.whl` из файла `SHA256SUMS` в релизе `v0.1.0`.
-Пример для Bash:
+задаёт тег релиза. Ниже для примера используется ранее опубликованный релиз
+`v0.1.0`; для текущей версии возьмите сумму строки
+`orders-0.3.0-py3-none-any.whl` из файла `SHA256SUMS` в релизе `v0.3.0`.
 
 ```bash
 RELEASE_VERSION=v0.1.0
@@ -409,6 +410,14 @@ ansible-playbook -i inventory.example.ini site.yml \
 пакета, `.env` или конфигурации Supervisor вызывает handler перезапуска; без
 изменений процесс не перезапускается.
 
+Если установленная версия содержит `orders.migrate`, роль перед переключением
+`current` применяет миграции базы данных к каталогу `app_directory` с `DATABASE_URL`
+из `app_database_url`. Ошибка миграции останавливает установку до переключения
+версии. Старые релизы без runner, например `v0.1.0`, устанавливаются без миграции.
+Схема, совместимость и ручной откат описаны в
+[документации по миграциям](docs/database-migrations.md), действия при типовых
+сбоях — в [runbook](docs/runbook.md).
+
 После обработчиков сценарий автоматически ждёт ответ `/health` с HTTP `200`,
 `status=ok` и `version`, равным устанавливаемой версии без префикса `v`. Если
 проверка не прошла за отведённые попытки или версия не совпала, задача
@@ -421,7 +430,7 @@ ansible-playbook -i inventory.example.ini site.yml \
 
 | Переменная | Значение по умолчанию |
 | --- | --- |
-| `version` | `v0.2.0` — тег опубликованного релиза с префиксом `v` |
+| `version` | `v0.3.0` — версия релиза с префиксом `v`; тег должен быть опубликован до запуска роли |
 | `release_repository` | `devops-praktik-2026/otrubiannikov_astaphiev` — `owner/repository` публичного GitHub Release |
 | `release_checksum` | обязательный параметр: `sha256:<64 шестнадцатеричных символа>` из `SHA256SUMS` релиза |
 | `app_releases_directory` | `/opt/orders/releases` |
@@ -451,7 +460,7 @@ ssh -p 2202 deploy@127.0.0.1 'sudo supervisorctl status orders'
 ```
 
 В Windows PowerShell используйте `curl.exe`. Оба ответа должны содержать
-`{"status":"ok","service":"orders","version":"0.1.0"}`, обе службы — быть в состоянии `RUNNING`.
+`{"status":"ok","service":"orders","version":"0.3.0"}`, обе службы — быть в состоянии `RUNNING`.
 Повторите **тот же полный** `ansible-playbook`: на каждом сервере ожидаются
 `changed=0`, `failed=0`, `unreachable=0`.
 
@@ -653,18 +662,18 @@ gitleaks git . --redact
 сборка останавливается до публикации.
 
 Перед выпуском убедитесь, что нужное изменение уже в `main`, а рабочая копия
-чиста. Для текущей версии `0.2.0`:
+чиста. Для текущей версии `0.3.0`:
 
 ```bash
 git switch main
 git pull --ff-only
 git status --short
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 В GitHub Actions дождитесь успешного завершения workflow «Выпуск версии»,
-а в GitHub Releases проверьте файлы `orders-0.2.0-py3-none-any.whl` и
+а в GitHub Releases проверьте файлы `orders-0.3.0-py3-none-any.whl` и
 `SHA256SUMS`. Контрольная сумма из `SHA256SUMS` относится к скачанному wheel
 и используется при установке этой версии. Предыдущий релиз `v0.1.0` остаётся
 опубликованным и используется для возврата версии. Для следующего выпуска увеличьте
