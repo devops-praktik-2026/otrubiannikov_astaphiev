@@ -421,7 +421,7 @@ ansible-playbook -i inventory.example.ini site.yml \
 
 | Переменная | Значение по умолчанию |
 | --- | --- |
-| `version` | `v0.1.0` — тег опубликованного релиза с префиксом `v` |
+| `version` | `v0.2.0` — тег опубликованного релиза с префиксом `v` |
 | `release_repository` | `devops-praktik-2026/otrubiannikov_astaphiev` — `owner/repository` публичного GitHub Release |
 | `release_checksum` | обязательный параметр: `sha256:<64 шестнадцатеричных символа>` из `SHA256SUMS` релиза |
 | `app_releases_directory` | `/opt/orders/releases` |
@@ -653,20 +653,21 @@ gitleaks git . --redact
 сборка останавливается до публикации.
 
 Перед выпуском убедитесь, что нужное изменение уже в `main`, а рабочая копия
-чиста. Для текущей версии `0.1.0`:
+чиста. Для текущей версии `0.2.0`:
 
 ```bash
 git switch main
 git pull --ff-only
 git status --short
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 В GitHub Actions дождитесь успешного завершения workflow «Выпуск версии»,
-а в GitHub Releases проверьте файлы `orders-0.1.0-py3-none-any.whl` и
+а в GitHub Releases проверьте файлы `orders-0.2.0-py3-none-any.whl` и
 `SHA256SUMS`. Контрольная сумма из `SHA256SUMS` относится к скачанному wheel
-и используется при установке этой версии. Для следующего выпуска увеличьте
+и используется при установке этой версии. Предыдущий релиз `v0.1.0` остаётся
+опубликованным и используется для возврата версии. Для следующего выпуска увеличьте
 `version` в `pyproject.toml`, повторите проверки и создайте новую метку
 с тем же номером. Уже опубликованные wheel и метки не изменяйте: исправление
 выпускается под новым номером версии.

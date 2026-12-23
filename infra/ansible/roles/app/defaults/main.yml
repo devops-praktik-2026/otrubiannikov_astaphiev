@@ -3,7 +3,7 @@ app_user: deploy
 app_group: deploy
 
 # Выбранная версия и файлы релиза GitHub.
-version: "v0.1.0"
+version: "v0.2.0"
 release_repository: "devops-praktik-2026/otrubiannikov_astaphiev"
 package_version: "{{ version | regex_replace('^v', '') }}"
 app_release_checksum: >-
