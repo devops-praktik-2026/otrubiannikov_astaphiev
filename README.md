@@ -362,3 +362,79 @@ ansible-playbook -i inventory.example.ini site.yml --tags base -e '@/путь/к
 Роль установит системные зависимости, создаст `/opt/orders` для пользователя
 `deploy` и добавит переданные ключи, сохранив существующий доступ. При повторном
 запуске с теми же параметрами на обоих серверах должно быть `changed=0`.
+
+## Как установить приложение на серверы (ПЗ‑6)
+
+Из корня репозитория соберите wheel сервиса заказов в окружении проекта:
+
+```bash
+python -m pip install build
+python -m build --wheel --outdir dist services/orders
+```
+
+Здесь `python` — Python окружения `.venv`: на Linux/macOS можно явно использовать
+`.venv/bin/python`, на Windows — `.venv\Scripts\python.exe`. Для текущей версии
+получится `dist/orders-0.1.0-py3-none-any.whl`. При запуске Ansible в контейнере
+этот файл должен быть доступен в подключённом каталоге проекта.
+
+Затем из `infra/ansible` установите коллекции и запустите весь сценарий на стенде
+ПЗ‑5, используя inventory и файл публичных ключей из предыдущего раздела:
+
+```bash
+ansible-galaxy collection install -r requirements.yml
+ansible-playbook -i inventory.example.ini site.yml --syntax-check
+ansible-playbook -i inventory.example.ini site.yml -e '@/путь/к/stand-keys.yml'
+```
+
+Если ключ для подключения не выбран через SSH agent, добавьте
+`--private-key /путь/к/закрытому/ключу`. В контейнере Ansible используйте свою
+копию inventory с `host.docker.internal`, как описано выше.
+
+Роль `app` копирует wheel, устанавливает его с зависимостями в
+`/opt/orders/venv` от пользователя `deploy`, создаёт `/opt/orders/.env` с правами
+`0600` и `/etc/supervisor/conf.d/orders.conf`. Supervisor запускает
+`orders.main:app` от `deploy` на порту `8000`. Изменение пакета, `.env` или
+конфигурации Supervisor вызывает handler перезапуска; без изменений процесс
+не перезапускается. Остановленная служба запускается при следующем прогоне.
+После обработчиков сценарий дожидается HTTP `200` и `status=ok` от `/health`.
+
+Настройки задаются переменными роли:
+
+| Переменная | Значение по умолчанию |
+| --- | --- |
+| `app_version` | `0.1.0` — должна совпадать с версией собранного wheel |
+| `app_wheel_source` | `dist/orders-<app_version>-py3-none-any.whl` относительно корня проекта |
+| `app_directory` | `/opt/orders` |
+| `app_database_url` | SQLite-файл `orders.db` в каталоге приложения |
+| `app_accounts_url` | `http://host.docker.internal:8001` |
+| `app_accounts_timeout_seconds` | `2.0` |
+
+Для создания заказов нужен работающий `accounts`: значение по умолчанию
+подходит, если сервис опубликован на порту `8001` компьютера с Docker Desktop.
+Для другого размещения передайте доступный **с целевого сервера** адрес через
+`-e app_accounts_url=http://...`. Проверка `/health` проверяет сам `orders` и не
+обращается к `accounts`. Параметры с доступами передавайте отдельным файлом
+вне Git, например `-e '@/путь/к/app-settings.yml'`.
+
+### Проверка установки и повторного запуска
+
+На компьютере с Docker проверьте оба опубликованных порта:
+
+```bash
+curl --fail http://127.0.0.1:8101/health
+curl --fail http://127.0.0.1:8102/health
+ssh -p 2201 deploy@127.0.0.1 'sudo supervisorctl status orders'
+ssh -p 2202 deploy@127.0.0.1 'sudo supervisorctl status orders'
+```
+
+В Windows PowerShell используйте `curl.exe`. Оба ответа должны содержать
+`{"status":"ok","service":"orders"}`, обе службы — быть в состоянии `RUNNING`.
+Повторите **тот же полный** `ansible-playbook`: на каждом сервере ожидаются
+`changed=0`, `failed=0`, `unreachable=0`.
+
+Для проверки воспроизводимости сохраните нужные данные и выполните
+`tofu plan -destroy`, `tofu destroy`, `tofu apply` из `infra/terraform`.
+Удаление стенда удаляет и учебную БД. На заново созданных серверах повторите
+полную установку, оба запроса `/health` и второй прогон Ansible. Если порт
+`5432` занят, используйте один и тот же свободный `TF_VAR_db_port` во всех
+командах OpenTofu.
