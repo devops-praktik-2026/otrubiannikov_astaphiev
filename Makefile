@@ -29,6 +29,7 @@ ifeq ($(OS),Windows_NT)
     ORDERS     := services\orders
     CHECK_ENV  := scripts\check_env.py
     COMMANDS   := scripts\commands.py
+    INVENTORY  := scripts\write_inventory.py
 
     # Те же программы, но вызванные из подпапки сервиса
     ALEMBIC_UP := ..\..\.venv\Scripts\alembic.exe
@@ -44,19 +45,23 @@ else
     ORDERS     := services/orders
     CHECK_ENV  := scripts/check_env.py
     COMMANDS   := scripts/commands.py
+    INVENTORY  := scripts/write_inventory.py
 
     ALEMBIC_UP := ../../.venv/bin/alembic
     UVICORN_UP := ../../.venv/bin/uvicorn
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help check setup test cov lint fmt run run-orders migrate up down logs ps clean
+.PHONY: help check setup test cov lint fmt run run-orders migrate up down logs ps clean inventory
 
 help: ## Показать список команд
 	@$(PY) $(COMMANDS)
 
 check: ## Проверить, что на компьютере есть всё нужное
 	$(PY) $(CHECK_ENV)
+
+inventory: ## Сформировать Ansible inventory из состояния OpenTofu
+	$(PY) $(INVENTORY)
 
 setup: ## Создать окружение и поставить зависимости обоих сервисов
 	$(PY) -m venv .venv

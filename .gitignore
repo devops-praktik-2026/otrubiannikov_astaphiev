@@ -24,6 +24,7 @@ dist/
 *.tfstate.*
 .terraform/
 crash.log
+infra/ansible/inventory.ini
 
 # Ключи доступа
 *.pem

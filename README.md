@@ -438,3 +438,63 @@ ssh -p 2202 deploy@127.0.0.1 'sudo supervisorctl status orders'
 полную установку, оба запроса `/health` и второй прогон Ansible. Если порт
 `5432` занят, используйте один и тот же свободный `TF_VAR_db_port` во всех
 командах OpenTofu.
+
+## Inventory из OpenTofu (ПЗ‑7)
+
+Список серверов формируется из output `ansible_inventory`: имена берутся из
+созданных контейнеров, SSH-порты — из их опубликованных портов. Количество
+серверов соответствует `server_count`. Редактировать `inventory.ini` вручную
+не требуется: `make inventory` получает output из текущего состояния OpenTofu
+и сохраняет `infra/ansible/inventory.ini` в UTF‑8 без BOM, в том числе в Windows
+PowerShell 5.1. Локальный inventory исключён из Git.
+
+### Создать стенд → сформировать inventory → запустить Ansible
+
+Сначала подготовьте wheel и файл публичных ключей по инструкции ПЗ‑6 выше.
+Команды OpenTofu выполняйте на компьютере с Docker. Для Ansible, установленного
+на этом же компьютере, подходит значение `ansible_host=127.0.0.1` по умолчанию:
+
+```bash
+cd infra/terraform
+tofu init
+tofu plan
+tofu apply
+tofu output -raw ansible_inventory
+cd ../..
+make inventory
+cd infra/ansible
+ansible-galaxy collection install -r requirements.yml
+ansible-inventory -i inventory.ini --graph
+ansible -i inventory.ini app -m ping
+ansible-playbook -i inventory.ini site.yml -e '@/путь/к/stand-keys.yml'
+```
+
+Если Ansible запускается в контейнере Docker Desktop, **до `tofu plan/apply`**
+задайте адрес компьютера, доступный из контейнера:
+
+```bash
+export TF_VAR_ansible_host=host.docker.internal  # Bash, Linux/macOS
+```
+
+В Windows PowerShell используйте `$env:TF_VAR_ansible_host = 'host.docker.internal'`.
+После `apply` запустите `make inventory` на компьютере с OpenTofu, затем команды
+Ansible в контейнере, используя подключённый `infra/ansible/inventory.ini`.
+Менять адреса в сформированном файле не нужно.
+
+Вместо `make inventory` можно выполнить `python scripts/write_inventory.py` из
+корня проекта; скрипту нужен только Python 3.11+ и команда `tofu` в `PATH`.
+Если OpenTofu завершился с ошибкой или output ещё не сохранён через `apply`,
+генератор завершается с ошибкой и сохраняет прежний inventory.
+
+### Проверка восстановления
+
+Выполните полный цикл `tofu plan -destroy` → `tofu destroy` → `tofu apply` с
+одинаковыми локальными параметрами стенда, затем снова `make inventory` и
+`ansible-playbook -i inventory.ini site.yml` с файлом ключей. Это удаляет данные
+учебной БД. Проверьте оба `/health` и повторите Ansible с теми же параметрами:
+на обоих серверах должны быть `changed=0`, `failed=0`, `unreachable=0`.
+
+При изменении `ssh_base_port`, `server_count` или `ansible_host` повторяйте
+`tofu apply` и `make inventory`. Напарник повторяет эту последовательность у
+себя с собственными Docker и состоянием OpenTofu. Параметры проверки SSH-ключа
+узла в inventory предназначены для пересоздаваемого локального учебного стенда.
