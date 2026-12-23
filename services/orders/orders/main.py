@@ -3,8 +3,9 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from orders.accounts_client import ensure_account_exists
@@ -57,6 +58,21 @@ def create_order(payload: Order, session: Session = Depends(get_session)) -> Ord
     session.commit()
     session.refresh(order)
     return order
+
+
+@app.get("/orders", response_model=list[Order], summary="Список заказов клиента")
+def list_orders(
+    account_id: int = Query(gt=0),
+    limit: int | None = Query(default=None, ge=1),
+    session: Session = Depends(get_session),
+) -> list[OrderModel]:
+    statement = (
+        select(OrderModel)
+        .where(OrderModel.account_id == account_id)
+        .order_by(OrderModel.id)
+        .limit(limit)
+    )
+    return list(session.scalars(statement))
 
 
 @app.get("/orders/{order_id}", response_model=Order)
