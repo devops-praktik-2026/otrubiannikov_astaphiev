@@ -1,0 +1,70 @@
+services/orders/orders/models.py
+  s_ae59abcbaf9277::t_63fc870b056b08 1-2,4-19,21-22
+  s_ae59abcbaf9277::t_e93cc9fd1fce2d 3,20
+services/orders/orders/migrate.py
+  s_ae59abcbaf9277::t_4f20012a7d9a52 1-97
+scripts/tests/test_ansible_release_role.py
+  s_ae59abcbaf9277::t_30c2905d6d59e1 26,126-180
+infra/ansible/roles/app/defaults/main.yml
+  s_ae59abcbaf9277::t_2b15de1c63bfb8 6
+services/orders/orders/main.py
+  s_ae59abcbaf9277::t_2d2a23db81a9c2 3,9,14-15,24-27,30,34
+  s_ae59abcbaf9277::t_da9e916989ba0d 47
+Makefile
+  s_ae59abcbaf9277::t_01a2d59d62771f 52
+  s_ae59abcbaf9277::t_315a63cad192b8 88,90,95
+  s_ae59abcbaf9277::t_fe4d9c3a5aee3d 36
+services/orders/tests/test_migrations.py
+  s_ae59abcbaf9277::t_df7431b2499334 20,23-24,27-30
+  s_ae59abcbaf9277::t_eeb51eb527dfaa 1-19,21-22,25-26,31-53,55-196
+  s_ae59abcbaf9277::t_4cb137ccdeb1d6 54
+docs/runbook.md
+  s_ae59abcbaf9277::t_c63b52108f974c 115,227-229
+  s_ae59abcbaf9277::t_efb2f3bf188ab3 1-114,116-226
+services/orders/tests/test_orders_api.py
+  s_ae59abcbaf9277::t_4b9686e027d677 126-137
+compose.yaml
+  s_ae59abcbaf9277::t_b3373d766e1b39 47-49
+infra/ansible/roles/app/tasks/main.yml
+  s_ae59abcbaf9277::t_895a804f72c061 70-95
+services/orders/orders/migrations/env.py
+  s_ae59abcbaf9277::t_a762a34c1b9543 1-40,43-47
+  s_ae59abcbaf9277::t_0d60680e5c0ed4 41-42
+services/orders/orders/migrations/versions/0002_add_order_created_at.py
+  s_ae59abcbaf9277::t_b8b612da6f558a 1-27
+services/orders/orders/migrations/versions/0001_create_orders.py
+  s_ae59abcbaf9277::t_0d08ed578c7434 1-43
+services/orders/orders/__init__.py
+  s_ae59abcbaf9277::t_f3fc660fddaaa9 3
+services/orders/pyproject.toml
+  s_ae59abcbaf9277::t_f3fc660fddaaa9 3,13,29-31
+services/orders/tests/test_orders_health.py
+  s_ae59abcbaf9277::t_dd3f180571a4da 19-20
+docs/database-migrations.md
+  s_ae59abcbaf9277::t_6006990776ba81 1-11,15-24,26-31,33-56,60-81
+  s_ae59abcbaf9277::t_7d728130342404 12-14,32,57-59
+  s_ae59abcbaf9277::t_f27ac806ef074f 25
+README.md
+  s_ae59abcbaf9277::t_f27ac806ef074f 418-419,433
+  s_ae59abcbaf9277::t_a9a856e80e8b9f 214,216,374-376,413-415,417,420,463,665,671-672,676
+  s_ae59abcbaf9277::t_c7a28fc4e384f2 416
+docs/orders-api.md
+  s_ae59abcbaf9277::t_7d728130342404 14,38,69,99
+  s_ae59abcbaf9277::t_7426182ca99b46 20,37,68,98,110-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "96f9e4e28de2d4175bf4adc4b7d54058ecd0ae1a",
+  "prompts": {},
+  "sessions": {
+    "s_ae59abcbaf9277": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d5b368712ffefAAPtNG5HIyAlb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Артём Отрубянников <artemotr@mts.ru>"
+    }
+  }
+}
