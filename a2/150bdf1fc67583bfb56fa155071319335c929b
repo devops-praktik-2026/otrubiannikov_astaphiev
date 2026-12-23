@@ -1,0 +1,26 @@
+.github/workflows/release.yml
+  s_ae59abcbaf9277::t_b972691eaf7400 1-56
+services/orders/orders/main.py
+  s_ae59abcbaf9277::t_b972691eaf7400 5,51-55
+README.md
+  s_ae59abcbaf9277::t_514914f04bd872 615-646
+  s_ae59abcbaf9277::t_78712ce053a701 434
+services/orders/tests/test_orders_health.py
+  s_ae59abcbaf9277::t_b972691eaf7400 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2150bdf1fc67583bfb56fa155071319335c929b",
+  "prompts": {},
+  "sessions": {
+    "s_ae59abcbaf9277": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d5b368712ffefAAPtNG5HIyAlb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Артём Отрубянников <artemotr@mts.ru>"
+    }
+  }
+}
