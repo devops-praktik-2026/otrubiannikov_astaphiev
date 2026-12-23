@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from orders import __version__
 from orders.accounts_client import ensure_account_exists
 from orders.config import settings
 from orders.db import Base, engine, get_session
@@ -23,7 +24,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Сервис заказов",
     description="Заготовка.",
-    version="0.1.0",
+    version=__version__,
     lifespan=lifespan,
 )
 

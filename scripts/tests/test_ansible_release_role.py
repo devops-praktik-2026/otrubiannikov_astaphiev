@@ -23,7 +23,7 @@ def task_index(tasks: list[dict], module: str) -> int:
 
 def test_release_parameters_build_wheel_url_and_checksum():
     defaults = load_yaml("defaults/main.yml")
-    assert defaults["version"] == "v0.1.0"
+    assert defaults["version"] == "v0.2.0"
     assert defaults["package_version"] == "{{ version | regex_replace('^v', '') }}"
     assert defaults["release_wheel_filename"] == ("orders-{{ package_version }}-py3-none-any.whl")
     assert (

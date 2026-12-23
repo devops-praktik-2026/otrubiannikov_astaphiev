@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.pool import StaticPool
 
+from orders import __version__
 from orders.db import Base
 from orders.main import app
 
@@ -18,7 +19,8 @@ def test_health_returns_ok():
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "service": "orders", "version": "0.1.0"}
+    assert response.json() == {"status": "ok", "service": "orders", "version": "0.2.0"}
+    assert app.version == __version__ == "0.2.0"
 
 
 def test_startup_creates_orders_table(monkeypatch):
