@@ -128,7 +128,7 @@ jobs:
         run: ./gitleaks git . --redact
   publish:
     name: Публикация образа
-    needs: [lint, tests, docker]
+    needs: [lint, tests, docker, secrets-scan]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
