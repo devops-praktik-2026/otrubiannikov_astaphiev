@@ -12,26 +12,28 @@ from sqlalchemy.pool import StaticPool
 from orders.db import Base, get_session
 from orders.main import app
 
-engine = create_engine(
-    "sqlite://",
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
-)
-TestSession = sessionmaker(bind=engine, expire_on_commit=False)
-Base.metadata.create_all(engine)
-
-
-def override_get_session() -> Iterator[Session]:
-    with TestSession() as session:
-        yield session
-
 
 @pytest.fixture()
 def client() -> Iterator[TestClient]:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    test_session = sessionmaker(bind=engine, expire_on_commit=False)
+    Base.metadata.create_all(engine)
+
+    def override_get_session() -> Iterator[Session]:
+        with test_session() as session:
+            yield session
+
     app.dependency_overrides[get_session] = override_get_session
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.pop(get_session)
+        engine.dispose()
 
 
 @pytest.fixture()
@@ -64,6 +66,46 @@ def test_read_nonexistent_order_returns_404(client: TestClient):
 
     assert response.status_code == 404
     assert str(999999) in response.json()["detail"]
+
+
+@pytest.mark.parametrize(("params", "expected_count"), [({}, 2), ({"limit": 1}, 1)])
+def test_list_orders_filters_by_account_and_applies_limit(
+    client: TestClient, order_payload: dict, params: dict, expected_count: int
+):
+    account_id = order_payload["account_id"]
+    other_order = client.post("/orders", json={**order_payload, "account_id": account_id + 1})
+    first_order = client.post("/orders", json=order_payload)
+    second_order = client.post("/orders", json={**order_payload, "item": "Чайник"})
+    assert first_order.status_code == other_order.status_code == second_order.status_code == 201
+
+    response = client.get("/orders", params={"account_id": account_id, **params})
+
+    assert response.status_code == 200
+    assert response.json() == [first_order.json(), second_order.json()][:expected_count]
+
+
+def test_list_orders_returns_empty_list_for_account_without_orders(client: TestClient):
+    response = client.get("/orders", params={"account_id": 1})
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+@pytest.mark.parametrize(
+    ("params", "field"),
+    [
+        ({}, "account_id"),
+        ({"account_id": "invalid"}, "account_id"),
+        ({"account_id": 0}, "account_id"),
+        ({"account_id": 1, "limit": 0}, "limit"),
+        ({"account_id": 1, "limit": "invalid"}, "limit"),
+    ],
+)
+def test_list_orders_rejects_invalid_query(client: TestClient, params: dict, field: str):
+    response = client.get("/orders", params=params)
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["query", field]
 
 
 def test_create_order_for_nonexistent_account_returns_404(
