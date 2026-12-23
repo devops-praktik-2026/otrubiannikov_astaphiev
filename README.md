@@ -366,48 +366,68 @@ ansible-playbook -i inventory.example.ini site.yml --tags base -e '@/путь/к
 `deploy` и добавит переданные ключи, сохранив существующий доступ. При повторном
 запуске с теми же параметрами на обоих серверах должно быть `changed=0`.
 
-## Как установить приложение на серверы (ПЗ‑6)
+## Как установить приложение на серверы (ПЗ‑8)
 
-Из корня репозитория соберите wheel сервиса заказов в окружении проекта:
+Версия приложения ставится из опубликованного GitHub Release одной командой.
+Репозиторий релиза и контрольная сумма wheel передаются параметрами, а `version`
+задаёт тег релиза. Для текущей версии возьмите сумму строки
+`orders-0.1.0-py3-none-any.whl` из файла `SHA256SUMS` в релизе `v0.1.0`.
+Пример для Bash:
 
 ```bash
-python -m pip install build
-python -m build --wheel --outdir dist services/orders
+RELEASE_VERSION=v0.1.0
+RELEASE_REPOSITORY=devops-praktik-2026/otrubiannikov_astaphiev
+RELEASE_CHECKSUM=sha256:9c9d013810c79832f77dfcabda9923bda6d67e59c8f8d067db3bf8483ab24eb2
 ```
 
-Здесь `python` — Python окружения `.venv`: на Linux/macOS можно явно использовать
-`.venv/bin/python`, на Windows — `.venv\Scripts\python.exe`. Для текущей версии
-получится `dist/orders-0.1.0-py3-none-any.whl`. При запуске Ansible в контейнере
-этот файл должен быть доступен в подключённом каталоге проекта.
-
-Затем из `infra/ansible` установите коллекции и запустите весь сценарий на стенде
-ПЗ‑5, используя inventory и файл публичных ключей из предыдущего раздела:
+Затем из `infra/ansible` установите коллекции, проверьте синтаксис и запустите
+сценарий на стенде, используя inventory и файл публичных ключей из предыдущего
+раздела:
 
 ```bash
 ansible-galaxy collection install -r requirements.yml
 ansible-playbook -i inventory.example.ini site.yml --syntax-check
-ansible-playbook -i inventory.example.ini site.yml -e '@/путь/к/stand-keys.yml'
+ansible-playbook -i inventory.example.ini site.yml \
+  -e "version=$RELEASE_VERSION" \
+  -e "release_repository=$RELEASE_REPOSITORY" \
+  -e "release_checksum=$RELEASE_CHECKSUM" \
+  -e '@/путь/к/stand-keys.yml'
 ```
 
 Если ключ для подключения не выбран через SSH agent, добавьте
 `--private-key /путь/к/закрытому/ключу`. В контейнере Ansible используйте свою
 копию inventory с `host.docker.internal`, как описано выше.
 
-Роль `app` копирует wheel, устанавливает его с зависимостями в
-`/opt/orders/venv` от пользователя `deploy`, создаёт `/opt/orders/.env` с правами
-`0600` и `/etc/supervisor/conf.d/orders.conf`. Supervisor запускает
-`orders.main:app` от `deploy` на порту `8000`. Изменение пакета, `.env` или
-конфигурации Supervisor вызывает handler перезапуска; без изменений процесс
-не перезапускается. Остановленная служба запускается при следующем прогоне.
-После обработчиков сценарий дожидается HTTP `200` и `status=ok` от `/health`.
+Роль `app` скачивает wheel выбранного тега из
+`https://github.com/<release_repository>/releases/download/<version>/`, сверяет
+полученный файл с `release_checksum` до любых изменений работающей версии,
+устанавливает пакет с зависимостями от пользователя `deploy` в отдельное
+окружение `/opt/orders/releases/<version>/venv` и переключает символическую
+ссылку `/opt/orders/current` на новый каталог. `/opt/orders/.env` создаётся с
+правами `0600`, `/etc/supervisor/conf.d/orders.conf` запускает
+`/opt/orders/current/venv/bin/uvicorn orders.main:app`. Изменение ссылки,
+пакета, `.env` или конфигурации Supervisor вызывает handler перезапуска; без
+изменений процесс не перезапускается.
+
+После обработчиков сценарий автоматически ждёт ответ `/health` с HTTP `200`,
+`status=ok` и `version`, равным устанавливаемой версии без префикса `v`. Если
+проверка не прошла за отведённые попытки или версия не совпала, задача
+завершается ошибкой: `ansible-playbook` выходит с ненулевым кодом и
+`failed` больше нуля, поэтому неуспешная установка видна сразу. При неверной
+контрольной сумме сценарий останавливается ещё до установки пакета и
+переключения `current`, поэтому продолжает работать прежняя версия.
 
 Настройки задаются переменными роли:
 
 | Переменная | Значение по умолчанию |
 | --- | --- |
-| `app_version` | `0.1.0` — должна совпадать с версией собранного wheel |
-| `app_wheel_source` | `dist/orders-<app_version>-py3-none-any.whl` относительно корня проекта |
+| `version` | `v0.1.0` — тег опубликованного релиза с префиксом `v` |
+| `release_repository` | `devops-praktik-2026/otrubiannikov_astaphiev` — `owner/repository` публичного GitHub Release |
+| `release_checksum` | обязательный параметр: `sha256:<64 шестнадцатеричных символа>` из `SHA256SUMS` релиза |
+| `app_releases_directory` | `/opt/orders/releases` |
+| `app_current_link` | `/opt/orders/current` |
 | `app_directory` | `/opt/orders` |
+| `app_health_url` | `http://127.0.0.1:8000/health` |
 | `app_database_url` | SQLite-файл `orders.db` в каталоге приложения |
 | `app_accounts_url` | `http://host.docker.internal:8001` |
 | `app_accounts_timeout_seconds` | `2.0` |
@@ -453,8 +473,9 @@ PowerShell 5.1. Локальный inventory исключён из Git.
 
 ### Создать стенд → сформировать inventory → запустить Ansible
 
-Сначала подготовьте wheel и файл публичных ключей по инструкции ПЗ‑6 выше,
-а также [хранилище состояния в MinIO](#хранилище-состояния-в-minio).
+Сначала подготовьте файл публичных ключей и параметры релиза по инструкции
+ПЗ‑8 выше, а также
+[хранилище состояния в MinIO](#хранилище-состояния-в-minio).
 Команды OpenTofu выполняйте на компьютере с Docker. Для Ansible, установленного
 на этом же компьютере, подходит значение `ansible_host=127.0.0.1` по умолчанию:
 
@@ -470,7 +491,11 @@ cd infra/ansible
 ansible-galaxy collection install -r requirements.yml
 ansible-inventory -i inventory.ini --graph
 ansible -i inventory.ini app -m ping
-ansible-playbook -i inventory.ini site.yml -e '@/путь/к/stand-keys.yml'
+ansible-playbook -i inventory.ini site.yml \
+  -e "version=$RELEASE_VERSION" \
+  -e "release_repository=$RELEASE_REPOSITORY" \
+  -e "release_checksum=$RELEASE_CHECKSUM" \
+  -e '@/путь/к/stand-keys.yml'
 ```
 
 Если Ansible запускается в контейнере Docker Desktop, **до `tofu plan/apply`**
@@ -494,9 +519,10 @@ Ansible в контейнере, используя подключённый `in
 
 Выполните полный цикл `tofu plan -destroy` → `tofu destroy` → `tofu apply` с
 одинаковыми локальными параметрами стенда, затем снова `make inventory` и
-`ansible-playbook -i inventory.ini site.yml` с файлом ключей. Это удаляет данные
-учебной БД. Проверьте оба `/health` и повторите Ansible с теми же параметрами:
-на обоих серверах должны быть `changed=0`, `failed=0`, `unreachable=0`.
+`ansible-playbook -i inventory.ini site.yml` с файлом ключей и параметрами
+релиза. Это удаляет данные учебной БД. Проверьте оба `/health` и повторите
+Ansible с теми же параметрами: на обоих серверах должны быть `changed=0`,
+`failed=0`, `unreachable=0`.
 
 При изменении `ssh_base_port`, `server_count` или `ansible_host` повторяйте
 `tofu apply` и `make inventory`. Напарник повторяет эту последовательность у

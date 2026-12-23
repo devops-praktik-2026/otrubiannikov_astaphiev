@@ -1,6 +1,6 @@
 [program:orders]
 directory={{ app_directory }}
-command={{ app_directory }}/venv/bin/uvicorn orders.main:app --host 0.0.0.0 --port 8000
+command={{ app_current_link }}/venv/bin/uvicorn orders.main:app --host 0.0.0.0 --port 8000
 user={{ app_user }}
 autostart=true
 autorestart=true
