@@ -326,3 +326,39 @@ docker ps --filter name=praktikum
 Файл `terraform.tfstate` остаётся локальным и не коммитится. Если два участника
 запускают `tofu apply` со своими локальными Docker и state, каждый получает свой
 стенд, даже если имена и порты в выводе совпадают.
+
+## Как проверить базовую настройку серверов (ПЗ‑6)
+
+Сначала поднимите стенд ПЗ‑5. В каталоге `infra/ansible` установите
+коллекцию для Ansible:
+
+```bash
+ansible-galaxy collection install -r requirements.yml
+```
+
+Для запуска Ansible на компьютере с Docker используйте `inventory.example.ini`,
+если порты из `tofu output servers` совпадают с примером. Из контейнера Ansible
+на Docker Desktop укажите в своей копии inventory `host.docker.internal` вместо
+`127.0.0.1`.
+
+Создайте за пределами репозитория файл `stand-keys.yml`. В
+`base_deploy_authorized_keys` укажите по одной полной строке из публичного
+`.pub`-файла каждого участника:
+
+```yaml
+base_deploy_authorized_keys:
+  - "ssh-ed25519 ... ключ первого участника"
+  - "ssh-ed25519 ... ключ второго участника"
+```
+
+Проверьте подключение и выполните только роль `base`, передав путь к своему
+файлу ключей и при необходимости заменив inventory:
+
+```bash
+ansible -i inventory.example.ini app -m ping
+ansible-playbook -i inventory.example.ini site.yml --tags base -e '@/путь/к/stand-keys.yml'
+```
+
+Роль установит системные зависимости, создаст `/opt/orders` для пользователя
+`deploy` и добавит переданные ключи, сохранив существующий доступ. При повторном
+запуске с теми же параметрами на обоих серверах должно быть `changed=0`.
