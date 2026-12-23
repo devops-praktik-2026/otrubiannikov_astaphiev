@@ -1,0 +1,9 @@
+app_directory: /opt/orders
+app_user: deploy
+app_group: deploy
+app_version: "0.1.0"
+app_wheel_filename: "orders-{{ app_version }}-py3-none-any.whl"
+app_wheel_source: "{{ playbook_dir }}/../../dist/{{ app_wheel_filename }}"
+app_database_url: "sqlite:///{{ app_directory }}/orders.db"
+app_accounts_url: "http://host.docker.internal:8001"
+app_accounts_timeout_seconds: 2.0
