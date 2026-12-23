@@ -18,7 +18,7 @@ def test_health_returns_ok():
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "service": "orders"}
+    assert response.json() == {"status": "ok", "service": "orders", "version": "0.1.0"}
 
 
 def test_startup_creates_orders_table(monkeypatch):

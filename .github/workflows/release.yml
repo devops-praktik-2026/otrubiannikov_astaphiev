@@ -1,0 +1,56 @@
+# Выпуск версии приложения. Запускается только отправкой метки v*.
+# Собирает wheel сервиса заказов и публикует его вместе с SHA256SUMS
+# в GitHub Releases для последующей установки на серверы.
+
+name: Выпуск версии
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Сборка и публикация пакета
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Проверить номер версии
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          from pathlib import Path
+          config = Path("services/orders/pyproject.toml")
+          version = tomllib.loads(config.read_text())["project"]["version"]
+          assert os.environ["GITHUB_REF_NAME"] == f"v{version}"
+          PY
+
+      - name: Собрать пакет
+        run: |
+          python -m pip install build
+          python -m build --wheel --outdir dist services/orders
+
+      - name: Посчитать контрольные суммы
+        run: |
+          cd dist
+          sha256sum orders-*.whl > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Опубликовать релиз
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/orders-*.whl \
+            dist/SHA256SUMS \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes

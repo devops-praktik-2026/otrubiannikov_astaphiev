@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from importlib.metadata import version
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -47,7 +48,11 @@ class Order(BaseModel):
 
 @app.get("/health", tags=["Служебное"], summary="Жив ли сервис")
 def health() -> dict[str, str]:
-    return {"status": "ok", "service": settings.service_name}
+    return {
+        "status": "ok",
+        "service": settings.service_name,
+        "version": version("orders"),
+    }
 
 
 @app.post("/orders", response_model=Order, status_code=status.HTTP_201_CREATED)
