@@ -1,20 +1,25 @@
+- name: Установить системные зависимости приложения
+  ansible.builtin.apt:
+    name:
+      - python3-venv
+      - python3-pip
+      - supervisor
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
 
-# Что здесь должно появиться:
-#   - обновление списка пакетов
-#   - системные зависимости, которые нужны приложению
-#   - каталоги под приложение с правильным владельцем
-#   - ключи доступа второго участника пары
-#
-# Каждый шаг пишется так, чтобы повторный запуск ничего не менял.
-# Не «выполни команду mkdir», а «каталог должен существовать»: первая
-# формулировка ломается при повторе, вторая — нет.
-#
-# Подсказка для первых шагов:
-#   ansible.builtin.apt      пакеты
-#   ansible.builtin.file     каталоги и права
-#   ansible.builtin.user     пользователи
-#   ansible.posix.authorized_key   ключи доступа
+- name: Создать каталог приложения
+  ansible.builtin.file:
+    path: /opt/orders
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: '0755'
 
-- name: Заглушка, чтобы сценарий запускался до того, как вы его напишете
-  ansible.builtin.debug:
-    msg: "Роль base пока пустая."
+- name: Добавить открытые SSH-ключи участников
+  ansible.posix.authorized_key:
+    user: deploy
+    key: "{{ base_deploy_authorized_keys | join('\n') }}"
+    state: present
+    exclusive: false
+  when: base_deploy_authorized_keys | length > 0
