@@ -25,6 +25,12 @@ variable "ssh_base_port" {
   default     = 2201
 }
 
+variable "ansible_host" {
+  description = "Адрес компьютера с Docker из среды Ansible: 127.0.0.1 для локального запуска, host.docker.internal для контейнера Docker Desktop"
+  type        = string
+  default     = "127.0.0.1"
+}
+
 variable "app_base_port" {
   description = "Первый порт приложения на «серверах»: 8101, 8102, …"
   type        = number
