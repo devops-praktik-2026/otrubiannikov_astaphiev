@@ -1,0 +1,32 @@
+infra/ansible/roles/app/templates/orders.conf.j2
+  s_ae59abcbaf9277::t_8bed730f474ee3 1-8
+README.md
+  s_ae59abcbaf9277::t_40b1e8f035d36a 365-440
+infra/ansible/roles/app/templates/orders.env.j2
+  s_ae59abcbaf9277::t_8bed730f474ee3 1-4
+infra/ansible/requirements.yml
+  s_ae59abcbaf9277::t_8bed730f474ee3 4-5
+infra/ansible/roles/app/handlers/main.yml
+  s_ae59abcbaf9277::t_8bed730f474ee3 1-4
+infra/ansible/roles/app/defaults/main.yml
+  s_ae59abcbaf9277::t_8bed730f474ee3 1-6,8-9
+  s_ae59abcbaf9277::t_5e84739878a76c 7
+infra/ansible/roles/app/tasks/main.yml
+  s_ae59abcbaf9277::t_8bed730f474ee3 1-7,9-16,18-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4898729f84ee6ba844dbb242e9c681121af71c81",
+  "prompts": {},
+  "sessions": {
+    "s_ae59abcbaf9277": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d5b368712ffefAAPtNG5HIyAlb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Артём Отрубянников <artemotr@mts.ru>"
+    }
+  }
+}
