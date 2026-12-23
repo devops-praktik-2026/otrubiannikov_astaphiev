@@ -1,0 +1,26 @@
+README.md
+  s_ae59abcbaf9277::t_10e97225ca328b 584-614
+.github/workflows/ci.yml
+  s_ae59abcbaf9277::t_26fae91f7e04c9 131
+.env.example
+  s_ae59abcbaf9277::t_ff461cef85f008 17-18
+  s_ae59abcbaf9277::t_fb89bc3bdcdc82 1,4-7,13-14,21-27
+.gitignore
+  s_ae59abcbaf9277::t_35eff1854ca656 20-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "03e62e3bd295992910e180a3a90fccccdc46dd81",
+  "prompts": {},
+  "sessions": {
+    "s_ae59abcbaf9277": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d5b368712ffefAAPtNG5HIyAlb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Артём Отрубянников <artemotr@mts.ru>"
+    }
+  }
+}
